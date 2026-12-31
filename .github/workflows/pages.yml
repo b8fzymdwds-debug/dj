@@ -1,0 +1,35 @@
+# Puts site.zip on the web. A new site.zip on the branch main is a new version.
+name: pages
+on:
+  push:
+    branches: [main]
+    paths: [site.zip, .github/workflows/pages.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: unpack
+        run: |
+          mkdir site
+          unzip -q site.zip -d site
+          test -s site/index.html && test -s site/sw.js && cat site/version.json
+          ls -l site
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
